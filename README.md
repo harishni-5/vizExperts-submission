@@ -23,8 +23,8 @@ Green = present in CAD and photo · red = absent from the photo · purple = pres
 
 | | |
 |---|---|
-| ![Test 1](screenshots/Case1_BG_00_TestImage.png) | ![TestCase2](screenshots/TestCase2_BG_00.png) |
-| ![Test 2](screenshots/Case1_BG_00_TestImage2.png) | ![Test 3](screenshots/Case1_BG_00_TestImage3.png) |
+| ![Test 1](screenshots/Case1_BG_00_TestImage.jpg) | ![TestCase2](screenshots/TestCase2_BG_00.jpg) |
+| ![Test 2](screenshots/Case1_BG_00_TestImage2.jpg) | ![Test 3](screenshots/Case1_BG_00_TestImage3.jpg) |
 
 ## 1. Starting from real complaints, not the brief
 

@@ -5,7 +5,7 @@ same part outlines (green = present in both, red = absent from the real
 photo, purple = present but changed, amber = review), plus the lists of
 present / absent / not-verifiable parts.
 
-    python tools/make_screenshots.py            -> screenshots/*.png
+    python tools/make_screenshots.py            -> screenshots/*.jpg
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def sheet(case, res, out_path):
     hid = res["counts"]["not_visible"] + res["counts"]["too_small"]
     d.text((px + 24, yy), f"NOT VISIBLE FROM THIS VIEW ({hid})", fill=TX2, font=font(24, True))
     d.text((px + 34, yy + 34), "occluded in the CAD view: not judged", fill=TX2, font=font(22))
-    canvas.save(out_path, optimize=True)
+    canvas.save(out_path, quality=84, optimize=True)
     print("wrote", out_path)
 
 
@@ -118,7 +118,7 @@ def main():
     for case in discover(ROOT / "data"):
         for rp in case.reals:
             res = run(case, rp, Settings())
-            name = f"{case.id.split('__')[-1]}_{Path(rp).stem}.png".replace("AI_sample_CAD_", "")
+            name = f"{case.id.split('__')[-1]}_{Path(rp).stem}.jpg".replace("AI_sample_CAD_", "")
             sheet(case, res, out / name)
 
 
