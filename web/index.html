@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CADSight · CAD-guided assembly verification</title>
+<link rel="stylesheet" href="/static/style.css?v=__V__">
+</head>
+<body>
+<div class="app">
+  <nav class="rail">
+    <div class="logo">CS</div>
+    <button data-view="inspect" class="on" title="Inspect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Inspect</button>
+    <button data-view="batch" title="Compare all photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Batch</button>
+    <button data-view="model" title="Self-test & trained model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>Model</button>
+    <button data-view="audit" title="Audit trail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Audit</button>
+    <button data-view="arch" title="Architecture (Problem 2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="6" height="5"/><rect x="16" y="3" width="6" height="5"/><rect x="9" y="16" width="6" height="5"/><path d="M5 8v4h14V8M12 12v4"/></svg>Design</button>
+    <div class="sp"></div>
+    <button data-view="settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+
+  <div class="main">
+    <header class="top">
+      <div class="brand">CADSight<span>is every CAD part really there?</span></div>
+      <select id="caseSel" title="Assembly / CAD viewpoint"></select>
+      <div class="grow"></div>
+      <label class="tog" title="Compare against a known-good photo of the same assembly to catch substituted, rotated or tampered parts"><input type="checkbox" id="optGolden" checked><span class="sw"></span>Golden reference</label>
+      <label class="tog" title="Ensemble the trained verifier with the rule engine"><input type="checkbox" id="optModel" checked><span class="sw"></span>Trained verifier</label>
+      <button class="btn" id="btnUpload">⬆ Photo</button>
+      <button class="btn pri" id="btnRun">▶ Inspect</button>
+    </header>
+
+    <!-- ========== INSPECT ========== -->
+    <section id="view-inspect" class="view" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="strip" id="strip"></div>
+      <div class="work">
+        <div class="stagewrap">
+          <div class="vbar">
+            <div class="seg" id="modeSeg">
+              <button data-m="overlay" class="on">Verdicts</button>
+              <button data-m="swipe">CAD ⟷ Photo</button>
+              <button data-m="ghost">CAD ghost</button>
+              <button data-m="placement">Placement</button>
+              <button data-m="diff">Change heat</button>
+              <button data-m="mask">Stencil</button>
+            </div>
+            <span class="mut" style="margin-left:6px">opacity</span><input type="range" id="opac" min="0" max="100" value="45" style="width:90px">
+            <div class="grow"></div>
+            <label class="tog"><input type="checkbox" id="optLabels" checked><span class="sw"></span>Labels</label>
+          </div>
+          <div class="stage" id="stage">
+            <div class="canvas" id="canvas">
+              <img id="imgReal" alt="">
+              <img id="imgTop" alt="" style="opacity:0">
+              <svg id="ovl" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="swipe" id="swipe" style="display:none"></div>
+            <div class="legend" id="legend">
+              <span><i class="dot" style="background:var(--ok)"></i>present</span><span><i class="dot" style="background:var(--bad)"></i>missing</span>
+              <span><i class="dot" style="background:var(--chg)"></i>changed</span><span><i class="dot" style="background:var(--rev)"></i>review</span>
+            </div>
+            <div class="zoomctl"><button class="btn sm" id="zIn">+</button><button class="btn sm" id="zOut">−</button><button class="btn sm" id="zFit">fit</button></div>
+            <div class="empty" id="empty"><div><h2>Pick a photo and press Inspect</h2>
+              <div>CADSight projects every part of the CAD part map onto the photo and decides, with evidence, whether it is<br>
+              <b style="color:var(--ok)">present</b>, <b style="color:var(--bad)">missing</b>, <b style="color:var(--chg)">present but wrong</b>, or <b style="color:var(--hid)">not verifiable from this angle</b>.</div></div></div>
+            <div class="pipe" id="pipe"><div class="pipebox"><h3>Running inspection…</h3><div id="pipeSteps"></div></div></div>
+          </div>
+        </div>
+        <aside class="side">
+          <div class="tabs" id="tabs">
+            <button data-t="summary" class="on">Summary</button>
+            <button data-t="parts">Parts<span class="n" id="nParts">0</span></button>
+            <button data-t="stacks">Stacks &amp; BOM</button>
+            <button data-t="place">Placement</button>
+            <button data-t="trust">Trust</button>
+            <button data-t="copilot">✦ Copilot</button>
+          </div>
+          <div class="pane" id="pane"><div class="mut">No inspection yet.</div></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========== BATCH ========== -->
+    <section id="view-batch" class="view page" style="display:none">
+      <h1>Batch compare</h1>
+      <p class="lead">Inspect every photo of this assembly and see the whole picture in one matrix: which parts fail on which photo, plus capture quality and photo integrity per shot.</p>
+      <button class="btn pri" id="btnBatch">▶ Run all photos</button>
+      <div class="prog" id="batchProg" style="display:none"><i style="width:0"></i></div><div class="mut" id="batchMsg"></div>
+      <div id="batchOut" style="margin-top:16px"></div>
+    </section>
+
+    <!-- ========== MODEL ========== -->
+    <section id="view-model" class="view page" style="display:none">
+      <h1>Self-test &amp; trained verifier</h1>
+      <p class="lead">Nobody has photos of defects on day one of a new product. CADSight <b>manufactures its own defects</b>: it removes each part from a known-good photo with a surface model,
+        leaves an empty bore where a bolt would be, or physically shifts a fastener stack. It then grades itself on them and trains a small, transparent verifier on the result.
+        Operator corrections from the Inspect view are added as extra training examples, weighted 5×.</p>
+      <div class="grid2">
+        <div class="card"><div class="sec" style="margin-top:0">Self-test (synthetic defects, CAD-only mode)</div>
+          <div style="display:flex;gap:8px;align-items:center"><button class="btn pri" id="btnBench">▶ Run self-test on this assembly</button><span class="mut" id="benchMsg"></span></div>
+          <div class="prog" id="benchProg" style="display:none"><i style="width:0"></i></div>
+          <div id="benchOut"></div></div>
+        <div class="card"><div class="sec" style="margin-top:0">Trained verifier</div>
+          <div style="display:flex;gap:8px;align-items:center"><button class="btn pri" id="btnTrain">⟳ Retrain on all assemblies</button><span class="mut" id="trainMsg"></span></div>
+          <div class="prog" id="trainProg" style="display:none"><i style="width:0"></i></div>
+          <div id="modelOut"></div></div>
+      </div>
+    </section>
+
+    <!-- ========== AUDIT ========== -->
+    <section id="view-audit" class="view page" style="display:none">
+      <h1>Audit trail</h1>
+      <p class="lead">Every inspection is a quality record: photo fingerprint (SHA-256), engine version, settings, verdict and integrity status. Open any run to see it again or print its report.</p>
+      <div id="auditOut"></div>
+    </section>
+
+    <!-- ========== ARCH ========== -->
+    <section id="view-arch" class="view page" style="display:none">
+      <h1>Architecture: from "is it there?" to "is it right?"</h1>
+      <p class="lead">Problem 1 is implemented end-to-end. Problem 2 (correct location and dimensions) is designed below, and its 2D core already runs: see the <b>Placement</b> tab and view mode in Inspect.</p>
+      <div id="archOut" class="arch"></div>
+    </section>
+
+    <!-- ========== SETTINGS ========== -->
+    <section id="view-settings" class="view page" style="display:none">
+      <h1>Settings</h1>
+      <div class="grid2">
+        <div class="card"><div class="sec" style="margin-top:0">AI provider (free tiers work)</div>
+          <div id="llmStatus" class="mut"></div>
+          <label class="mut" style="display:block;margin-top:8px">Provider</label>
+          <select id="llmProv"><option value="gemini">Google Gemini (free key: aistudio.google.com)</option><option value="groq">Groq (free key: console.groq.com)</option><option value="anthropic">Anthropic Claude</option></select>
+          <label class="mut" style="display:block;margin-top:8px">API key (stored locally in models/llm_settings.json)</label>
+          <input type="password" id="llmKey" style="width:100%" placeholder="paste key">
+          <label class="mut" style="display:block;margin-top:8px">Model override (optional)</label>
+          <input type="text" id="llmModel" style="width:100%" placeholder="default">
+          <div class="op"><button class="btn pri" id="btnLLM">Save</button></div>
+          <p class="hint">Without a key the Copilot still works in offline mode: a deterministic assistant that answers from the inspection record. The LLM explains and drafts; it never decides a verdict.</p></div>
+        <div class="card"><div class="sec" style="margin-top:0">Placement tolerances (Problem 2)</div>
+          <label class="mut">Position tolerance (% of part diameter)</label><input type="number" id="tolPos" value="20" step="1" style="width:100px">
+          <label class="mut" style="display:block;margin-top:8px">Size tolerance (±%)</label><input type="number" id="tolScale" value="25" step="1" style="width:100px">
+          <label class="mut" style="display:block;margin-top:8px">Scale (pixels per mm, optional: enables mm readouts)</label><input type="number" id="pxmm" placeholder="e.g. 9.5" step="0.1" style="width:100px">
+          <p class="hint">Tolerances are expressed relative to part size, so they work without camera calibration. Set px/mm (e.g. from a known washer diameter) to get millimetres.</p></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept="image/*" style="display:none">
+
+<div class="modal" id="mUpload"><div class="box">
+  <h3 style="margin:0 0 6px">Add a photo</h3>
+  <p class="mut" style="margin:0 0 8px">Upload a new photo of the current assembly (same viewpoint as the CAD render), or create a new assembly from your own CAD render + stencil mask + part map.</p>
+  <div class="op"><button class="btn pri" id="upPhoto">Photo for current assembly…</button></div>
+  <div class="sec">or new assembly</div>
+  <label>Name</label><input type="text" id="ncName" placeholder="my_bracket" style="width:100%">
+  <label>CAD render (PNG)</label><input type="file" id="ncCad" accept="image/*">
+  <label>Stencil mask (BMP/PNG)</label><input type="file" id="ncMask" accept="image/*">
+  <label>Part map (JSON)</label><input type="file" id="ncJson" accept=".json,application/json">
+  <label>Real photo</label><input type="file" id="ncPhoto" accept="image/*">
+  <div class="op"><button class="btn pri" id="ncGo">Create assembly</button><button class="btn ghost" id="upClose">Close</button></div>
+</div></div>
+
+<script src="/static/arch.js?v=__V__"></script>
+<script src="/static/app.js?v=__V__"></script>
+</body>
+</html>

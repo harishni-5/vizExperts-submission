@@ -1,0 +1,12 @@
+# assignment data (download with the command in README)
+data/
+# generated at runtime
+runs/
+uploads/
+__pycache__/
+*.pyc
+.DS_Store
+# local secrets / operator data
+models/llm_settings.json
+models/feedback.jsonl
+.claude/
